@@ -122,6 +122,22 @@ def _reading_order(els: list[Element]) -> list[Element]:
     return sorted(els, key=lambda e: (round((e.bbox[1] + e.bbox[3]) / 2, 2), e.bbox[0]))
 
 
+def match_text_elements(label: ParseResult, pred: ParseResult) -> list[tuple[Element, list[Element], str]]:
+    """For each GT text element: (element, predicted text elements whose box center lies inside it,
+    their text joined in reading order). The rule ocr_metrics scores, shared with tools/view_parses.py."""
+    pred_text = [e for e in pred.elements if e.text]
+    centers = np.array([[(e.bbox[0] + e.bbox[2]) / 2, (e.bbox[1] + e.bbox[3]) / 2] for e in pred_text]).reshape(-1, 2)
+    out = []
+    for g in label.elements:
+        if not g.text or not _norm(g.text):
+            continue
+        inside = [pred_text[i] for i in np.where(
+            (centers[:, 0] >= g.bbox[0]) & (centers[:, 0] <= g.bbox[2]) &
+            (centers[:, 1] >= g.bbox[1]) & (centers[:, 1] <= g.bbox[3]))[0]]
+        out.append((g, inside, _norm(" ".join(e.text for e in _reading_order(inside)))))
+    return out
+
+
 def ocr_metrics(pairs: list[tuple[ParseResult, ParseResult]]) -> dict:
     """pairs: (label, prediction). Micro-averaged CER over all GT text characters."""
     from rapidfuzz.distance import Levenshtein
@@ -129,16 +145,8 @@ def ocr_metrics(pairs: list[tuple[ParseResult, ParseResult]]) -> dict:
     edits = chars = found = total = 0
     edits_ci = 0
     for label, pred in pairs:
-        pred_text = [e for e in pred.elements if e.text]
-        centers = np.array([[(e.bbox[0] + e.bbox[2]) / 2, (e.bbox[1] + e.bbox[3]) / 2] for e in pred_text]).reshape(-1, 2)
-        for g in label.elements:
-            if not g.text or not _norm(g.text):
-                continue
+        for g, inside, hyp in match_text_elements(label, pred):
             ref = _norm(g.text)
-            inside = [pred_text[i] for i in np.where(
-                (centers[:, 0] >= g.bbox[0]) & (centers[:, 0] <= g.bbox[2]) &
-                (centers[:, 1] >= g.bbox[1]) & (centers[:, 1] <= g.bbox[3]))[0]]
-            hyp = _norm(" ".join(e.text for e in _reading_order(inside)))
             edits += Levenshtein.distance(ref, hyp)
             edits_ci += Levenshtein.distance(ref.lower(), hyp.lower())
             chars += len(ref)

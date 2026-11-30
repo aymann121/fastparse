@@ -13,6 +13,8 @@ data/screens/*
 data/sequences/
 results/**/parses/
 results/ocr_cache/
+results/**/viewer.html
+results/*viewer.html
 *.log
 .ipynb_checkpoints/
 .env

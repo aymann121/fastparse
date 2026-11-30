@@ -77,8 +77,15 @@ class Pipeline:
             with timer.stage("annotate"):
                 annotate_som(image, np.array([e.bbox for e in elements], dtype=np.float32).reshape(-1, 4))
 
+        # Every stage's raw output, for tools/view_parses.py. Built after timing, so it costs no measured time.
+        stages = {"ocr": [{"bbox": [round(float(v), 5) for v in t.bbox], "text": t.text,
+                           "score": round(float(t.score), 4)} for t in texts],
+                  "detector": {"boxes": np.round(dets.boxes.astype(float), 5).tolist(),
+                               "scores": np.round(dets.scores.astype(float), 4).tolist()},
+                  "captioned": [e.id for e in elements if e.source == "detector+caption"],
+                  "merge_iou": self.merge_iou}
         return ParseResult(elements=elements, width=w, height=h, timings_ms=timer.as_dict(),
-                           meta={"pipeline": self.name})
+                           meta={"pipeline": self.name, "stages": stages})
 
     def model_files(self) -> dict[str, list[Path]]:
         return {k: c.model_files() for k, c in self.components().items() if c is not None}

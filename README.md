@@ -56,6 +56,7 @@ tools/                     data collection: screenshots + draft labels, interact
   capture.py               macOS window + accessibility-tree labels
   capture_web.py           web page in headless Chromium + DOM labels (dom_labels.js); page lists in data/web_pages*.tsv
   draw_labels.py           label boxes over a screenshot, for checking by eye
+  view_parses.py           HTML viewer: true labels vs. every pipeline stage (OCR, detector, merge, errors)
   apply_label_fixes.py     applies review fixes (data/labels/review.json) to draft labels
 tests/                     pytest
 data/                      manifest.json, screens/, labels/, sequences/
@@ -115,6 +116,30 @@ the speed profile. Jobs on the Compute Balancer run from a pushed commit, so pus
 
 **Report numbers from `fastparse-eval` only.** It uses the same screenshots, warm-up, repeats and CUDA
 syncing for everyone. Numbers from a training notebook aren't comparable.
+
+## Looking at results: the parse viewer
+
+```bash
+python -m fastparse.eval.run --pipeline omniparser_v2 --split test --tasks ocr --save-parses
+python tools/view_parses.py --parses results/<run>/parses     # writes results/<run>/viewer.html
+python tools/view_parses.py --split test                      # labels only: results/label_viewer.html
+```
+
+Open the HTML file in a browser. The page is organized by pipeline part, each judged against the true
+labels it should match. Tabs (keys 1–5) focus one part; the side panel has one group per part, and every
+sub-layer can be switched on or off:
+
+| Part | Shows | Compared with |
+|---|---|---|
+| Detector (YOLO) | matched boxes, boxes matching no label, interactables it missed | labeled interactables, IoU ≥ 0.5 |
+| OCR, before the merge | text read right / misread / missed, OCR boxes on no labeled text | labeled text (eval's rule on OCR output) |
+| Florence-2 | captioned boxes, with the label under each | labels under the box |
+| Merge → final output | text kept, text moved onto detector boxes, dropped detector boxes and why, text lost in the merge | labeled text (the eval's own CER and recall) |
+
+"Lost in merge" is text OCR read but the eval counts as missed, because the merge moved it onto a detector
+box whose center is outside the label. Hover lists every visible box under the pointer; the item list shows
+the focused part's problems first (click to locate). Sort screenshots by worst CER, worst detector recall,
+or most text lost in merge. `--parses` can be repeated to combine runs.
 
 ## OCR work: text finder vs text reader
 

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parse viewer</title>
+<style>
+  :root {
+    --bg: #18191c; --panel: #222327; --line: #34363c; --text: #e6e6e9; --muted: #9a9ca5;
+    --accent: #5aa9ff; --hl: #ffe14d;
+    --det: #e05cf0; --ocr: #22c55e; --cap: #a78bfa; --merge: #38bdf8; --moved: #f59e0b;
+    --bad: #ef4444; --warn: #f97316; --dim: #a1a1aa; --offtext: #facc15; --lost: #f472b6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .app { display: grid; grid-template-columns: 250px 1fr 360px; grid-template-rows: 46px 1fr; height: 100vh; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 12px;
+    border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
+  header h1 { font-size: 14px; margin: 0; font-weight: 600; white-space: nowrap; }
+  header .run { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tabs { display: flex; gap: 2px; background: #1a1b1e; padding: 3px; border-radius: 8px; border: 1px solid var(--line); }
+  .tabs button { border: 0; background: transparent; padding: 4px 11px; border-radius: 6px; color: var(--muted); }
+  .tabs button.on { background: #34373e; color: var(--text); }
+  .tabs button .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .tabs button kbd { margin-left: 6px; }
+  header .nav { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--muted); white-space: nowrap; }
+  button, select, input { background: #2c2e33; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 8px; font: inherit; }
+  button:hover { border-color: var(--accent); cursor: pointer; }
+  kbd { background: #2c2e33; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 10px; color: var(--muted); }
+
+  aside { overflow: hidden; display: flex; flex-direction: column; background: var(--panel); }
+  aside.left { border-right: 1px solid var(--line); }
+  aside.right { border-left: 1px solid var(--line); overflow-y: auto; }
+  .controls { padding: 10px; display: grid; gap: 6px; border-bottom: 1px solid var(--line); }
+  .list { overflow-y: auto; flex: 1; }
+  .item { padding: 6px 10px; border-bottom: 1px solid #2a2b30; cursor: pointer; display: flex; gap: 8px; }
+  .item:hover { background: #2a2c31; }
+  .item.active { background: #1f3550; }
+  .item .name { flex: 1; min-width: 0; }
+  .item .name div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { color: var(--muted); font-size: 11px; }
+  .badge { font-variant-numeric: tabular-nums; font-size: 12px; align-self: center; }
+  .good { color: #4ade80; } .mid { color: #facc15; } .bad { color: #f87171; }
+
+  main { overflow: auto; position: relative; background: #0f1012; }
+  .stage { position: relative; margin: 0 auto; }
+  .stage img { display: block; width: 100%; height: auto; user-select: none; }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  svg rect { fill: transparent; vector-effect: non-scaling-stroke; }
+  svg line { vector-effect: non-scaling-stroke; pointer-events: none; }
+  svg rect.hit { stroke: var(--hl) !important; stroke-width: 3px !important; }
+  svg rect.hl { stroke: var(--hl); stroke-width: 4px; fill: rgba(255, 225, 77, .18); animation: pulse 1s ease-in-out 3; }
+  @keyframes pulse { 50% { stroke-width: 9px; } }
+
+  section { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+    margin: 0 0 8px; font-weight: 600; }
+  .stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+  .stats .k { color: var(--muted); }
+  .stats .hd { grid-column: 1 / -1; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+  .stats .hd:first-child { margin-top: 0; }
+  .stats .cmp { grid-column: 1 / -1; color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+
+  .grp { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+  .grp.focus { border-color: #5b6270; }
+  .grp.disabled { opacity: .4; pointer-events: none; }
+  .ghead { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #26282d; cursor: pointer; }
+  .ghead .caret { color: var(--muted); width: 10px; transition: transform .15s; }
+  .grp.closed .caret { transform: rotate(-90deg); }
+  .grp.closed .gbody { display: none; }
+  .ghead .gname { font-weight: 600; flex: 1; }
+  .ghead .vs { color: var(--muted); font-size: 11px; }
+  .gbody { padding: 4px 8px 6px; }
+  .gcmp { color: var(--muted); font-size: 11px; padding: 2px 0 4px 24px; }
+  .srow { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; }
+  .srow .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+  .sw { width: 20px; height: 10px; border: 2px solid; border-radius: 2px; flex: none; }
+  .legend-top { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+  .legend-top .sw:nth-of-type(2) { margin-left: 10px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
+
+  .elist { display: grid; gap: 1px; }
+  .erow { padding: 5px 6px; border-radius: 5px; cursor: pointer; background: #26282d; }
+  .erow:hover { background: #30333a; }
+  .erow .k { font-size: 11px; font-weight: 600; }
+  .erow .t { word-break: break-word; }
+  .erow .t .arrow { color: var(--muted); }
+  .empty { color: var(--muted); padding: 6px 0; }
+
+  #tip { position: fixed; pointer-events: none; z-index: 10; max-width: 440px; background: #0b0c0e;
+    border: 1px solid #44464d; border-radius: 6px; padding: 7px 9px; display: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  #tip .count { color: var(--hl); font-weight: 600; margin-bottom: 4px; }
+  #tip .sec + .sec { border-top: 1px solid #2f3136; margin-top: 6px; padding-top: 6px; }
+  #tip .h { font-weight: 600; }
+  #tip .l { white-space: pre-wrap; word-break: break-word; }
+  #tip .m { color: var(--muted); }
+  .tag { display: inline-block; padding: 0 5px; border-radius: 3px; font-size: 11px; font-weight: 700;
+    color: #0b0c0e; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Parse viewer</h1>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <span class="run" id="run"></span>
+    <div class="nav">
+      <button id="prev" title="Previous (←)">←</button>
+      <span id="pos"></span>
+      <button id="next" title="Next (→)">→</button>
+      <button id="zoom" title="Fit / 100% (z)">Fit</button>
+    </div>
+  </header>
+
+  <aside class="left">
+    <div class="controls">
+      <input id="filter" placeholder="Filter by id or app" aria-label="Filter screenshots">
+      <select id="source" aria-label="Source"><option value="">All sources</option></select>
+      <select id="sort" aria-label="Sort"></select>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <main id="main"><div class="stage" id="stage"><img id="img" alt=""><svg id="svg"></svg></div></main>
+
+  <aside class="right">
+    <section><h2 id="sid"></h2><div class="stats" id="stats"></div></section>
+    <section><h2>Show</h2><div id="groups"></div></section>
+    <section><h2 id="elist-title">Items</h2><div class="elist" id="elist"></div></section>
+    <section class="sub">
+      <kbd>1</kbd>–<kbd>5</kbd> part · <kbd>←</kbd>/<kbd>→</kbd> screenshot · <kbd>z</kbd> zoom ·
+      hover a box to see everything under the pointer · click an item to find it
+    </section>
+  </aside>
+</div>
+<div id="tip"></div>
+
+<script id="data" type="application/json">/*__DATA__*/{}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const SVGNS = "http://www.w3.org/2000/svg";
+const C = Object.fromEntries(["det", "ocr", "cap", "merge", "moved", "bad", "warn", "dim", "offtext", "lost"].map((k) => [k, css("--" + k)]));
+
+// ------------------------------------------------------------------ helpers
+const pct = (v) => (v == null ? "–" : (100 * v).toFixed(1) + "%");
+const grade = (v, lowIsGood) => v == null ? "" : (lowIsGood ? (v <= .05 ? "good" : v <= .2 ? "mid" : "bad")
+                                                          : (v >= .9 ? "good" : v >= .7 ? "mid" : "bad"));
+const q = (s) => (s == null || s === "" ? "∅" : `“${s}”`);
+function el(tag, attrs = {}, text) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+const truthById = (s, id) => s.truth.find((t) => t.id === id);
+const finalById = (s, id) => s.merge.final.find((f) => f.id === id);
+const labelLine = (t) => [`label #${t.id} ${t.type}${t.inter ? " · interactable" : ""}  ${q(t.text || t.caption)}`, "l"];
+
+// ------------------------------------------------------------------ the parts and their layers
+// Each sub-layer turns the screenshot's data into drawables: {box, stroke, w, dash, fill, tip, list, line}.
+// `list` is the row shown in the side panel; `err` subs are listed first.
+// Convention everywhere: FILLED box = a true label (tinted with the color of the model it is the reference
+// for, or red/orange/pink when that model got it wrong); OUTLINED box = what a model output.
+const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const GROUPS = [
+  { key: "truth", name: "All true labels", dot: "#64748b", vs: "every labeled element, for label review", off: 0, subs: [
+    { key: "all", name: "label: any element", color: "#64748b", fill: tint("#64748b", .22), truth: true,
+      items: (s) => s.truth.map((t) => truthDraw(t, "#64748b", tint("#64748b", .22), "")) },
+  ]},
+  { key: "det", name: "Detector (YOLO)", dot: C.det, vs: "reference: labeled interactable elements · match = IoU ≥ 0.5", off: 6, pred: true, subs: [
+    { key: "ref", name: "label: interactable it found", color: C.det, fill: tint(C.det, .2), truth: true,
+      items: (s) => s.truth.filter((t) => t.inter && !s.detector.missed.includes(t.id))
+        .map((t) => truthDraw(t, C.det, tint(C.det, .2), "Detector reference · found")) },
+    { key: "missed", name: "label: interactable it missed", color: C.bad, fill: tint(C.bad, .3), truth: true, err: true,
+      items: (s) => s.detector.missed.map((id) => truthById(s, id)).map((t) => ({ ...truthDraw(t, C.bad, tint(C.bad, .3), "Detector reference · MISSED"),
+        list: ["missed interactable", t.text || t.caption || `#${t.id} ${t.type}`] })) },
+    { key: "unmatched", name: "box: matches no label", color: C.dim, dash: "4 4", err: true,
+      items: (s) => s.detector.boxes.filter((d) => d.label == null).map((d) => detDraw(s, d, C.dim, "4 4")) },
+    { key: "matched", name: "box: matches a label", color: C.det,
+      items: (s) => s.detector.boxes.filter((d) => d.label != null).map((d) => detDraw(s, d, C.det)) },
+  ]},
+  { key: "ocr", name: "OCR (before merge)", dot: C.ocr, vs: "reference: labeled text · eval's rule on OCR's own output", off: 3, pred: true, subs: [
+    { key: "missed", name: "label: text it missed", color: C.bad, fill: tint(C.bad, .3), truth: true, err: true,
+      items: (s) => ocrLabels(s, "missed", C.bad, tint(C.bad, .3)) },
+    { key: "misread", name: "label: text it misread", color: C.warn, fill: tint(C.warn, .28), truth: true, err: true,
+      items: (s) => ocrLabels(s, "misread", C.warn, tint(C.warn, .28)) },
+    { key: "found", name: "label: text it read correctly", color: C.ocr, fill: tint(C.ocr, .2), truth: true,
+      items: (s) => ocrLabels(s, "found", C.ocr, tint(C.ocr, .2)) },
+    { key: "offtext", name: "box: on no labeled text", color: C.offtext, dash: "2 3", err: true,
+      items: (s) => s.ocr.items.filter((o) => !o.on_text).map((o) => ocrDraw(o, C.offtext, "2 3")) },
+    { key: "boxes", name: "box: every OCR reading", color: C.ocr, dash: "3 2",
+      items: (s) => s.ocr.items.map((o) => ocrDraw(o, C.ocr, "3 2")) },
+  ]},
+  { key: "cap", name: "Florence-2 captions", dot: C.cap, vs: "reference: the labels under each captioned box", off: -3, pred: true, subs: [
+    { key: "ref", name: "label: under a captioned box", color: C.cap, fill: tint(C.cap, .22), truth: true,
+      items: (s) => { const ids = new Set(s.caption.items.flatMap((c) => c.labels.map((l) => l.id)));
+        return s.truth.filter((t) => ids.has(t.id)).map((t) => truthDraw(t, C.cap, tint(C.cap, .22), "Florence-2 reference")); } },
+    { key: "nolabel", name: "box: captioned, on no label", color: C.dim, dash: "5 3", err: true,
+      items: (s) => s.caption.items.filter((c) => !c.labels.length).map((c) => capDraw(c, C.dim, "5 3")) },
+    { key: "onlabel", name: "box: captioned, on a label", color: C.cap,
+      items: (s) => s.caption.items.filter((c) => c.labels.length).map((c) => capDraw(c, C.cap)) },
+  ]},
+  { key: "merge", name: "Merge → final output", dot: C.merge, vs: "reference: labeled text · the eval's end-to-end rule", off: -5, pred: true, subs: [
+    { key: "lost", name: "label: text lost in merge (OCR read it)", color: C.lost, fill: tint(C.lost, .3), truth: true, err: true,
+      items: (s) => mergeLabels(s, "lost_in_merge") },
+    { key: "dropped", name: "box: detector box dropped", color: C.dim, dash: "2 4", err: true,
+      items: (s) => s.detector.boxes.filter((d) => d.merge === "dropped").map((d) => ({ box: d.bbox, stroke: C.dim, w: 1.5, dash: "2 4",
+        tip: [["Detector box dropped by the merge", "h"], [`reason: ${d.reason}`, "l"], [`detector score ${d.score.toFixed(3)}`, "m"]],
+        list: [`dropped · ${d.reason}`, `score ${d.score.toFixed(2)}`] })) },
+    { key: "kept", name: "box: OCR text kept as text", color: C.merge,
+      items: (s) => s.merge.final.filter((f) => f.source === "ocr").map((f) => finalDraw(s, f, C.merge)) },
+    { key: "moved", name: "box: OCR text moved onto a detector box", color: C.moved,
+      items: (s) => s.merge.final.filter((f) => f.source === "detector+ocr").flatMap((f) => movedDraw(s, f)) },
+    { key: "captioned", name: "box: detector box + caption", color: C.cap,
+      items: (s) => s.merge.final.filter((f) => f.source === "detector+caption").map((f) => finalDraw(s, f, C.cap)) },
+  ]},
+];
+const TABS = [
+  { key: "det", name: "Detector", on: ["det.*"] },
+  { key: "ocr", name: "OCR", on: ["ocr.missed", "ocr.misread", "ocr.found", "ocr.offtext"] },
+  { key: "cap", name: "Florence-2", on: ["cap.*"] },
+  { key: "merge", name: "Merge", on: ["merge.*"] },
+  { key: "all", name: "All", on: ["det.missed", "det.unmatched", "ocr.missed", "ocr.misread", "ocr.offtext", "cap.nolabel", "merge.lost", "merge.dropped"] },
+];
+
+function truthDraw(t, stroke, fill, role) {
+  return { box: t.bbox, stroke, w: 1, fill, off: 0,
+           tip: [[`True label${role ? " · " + role : ""}`, "h"], [`#${t.id} ${t.type}${t.inter ? " · interactable" : ""}`, "m"]]
+             .concat(t.text ? [[`text ${q(t.text)}`, "l"]] : []).concat(t.caption ? [[`name ${q(t.caption)}`, "l"]] : []),
+           list: [`#${t.id} ${t.type}`, t.text || t.caption || ""] };
+}
+function detDraw(s, d, color, dash) {
+  const t = d.label != null ? truthById(s, d.label) : null;
+  return { box: d.bbox, stroke: color, w: 1.5, dash,
+           tip: [[`Detector box · score ${d.score.toFixed(3)}`, "h"], t ? labelLine(t) : ["matches no labeled interactable", "m"],
+                 [`merge: ${d.merge === "kept" ? "kept" : "dropped (" + d.reason + ")"}`, "m"]],
+           list: [t ? "matched" : "no matching label", t ? (t.text || t.caption || `#${t.id} ${t.type}`) : `score ${d.score.toFixed(2)}`] };
+}
+function ocrDraw(o, color, dash) {
+  return { box: o.bbox, stroke: color, w: 1.5, dash,
+           tip: [["OCR reading", "h"], [q(o.text), "l"],
+                 [`score ${o.score == null ? "–" : o.score.toFixed(3)} · ${o.on_text ? "on labeled text" : "on no labeled text"}`, "m"],
+                 [`merge: ${o.merge === "kept" ? "kept as text" : o.merge === "moved" ? "moved onto detector box #" + o.final : "dropped (zero-area box)"}`, "m"]],
+           list: [o.on_text ? "OCR" : "on no labeled text", o.text] };
+}
+function ocrLabels(s, status, color, fill) {
+  return s.truth.filter((t) => s.ocr.labels[t.id] && s.ocr.labels[t.id].status === status).map((t) => {
+    const r = s.ocr.labels[t.id];
+    return { box: t.bbox, stroke: color, w: 1.5, fill, off: 0,
+             tip: [[`Labeled text · OCR ${status === "found" ? "read it correctly" : status}`, "h"], [`label ${q(t.text)}`, "l"],
+                   [`OCR   ${q(r.hyp)}${status === "misread" ? `   (CER ${pct(r.cer)})` : ""}`, "l"]],
+             list: [status === "misread" ? `misread · CER ${pct(r.cer)}` : status === "found" ? "read correctly" : "missed",
+                    status === "misread" ? [t.text, r.hyp] : t.text], cer: r.cer };
+  }).sort((a, b) => (b.cer || 0) - (a.cer || 0));
+}
+function capDraw(c, color, dash) {
+  return { box: c.bbox, stroke: color, w: 1.5, dash,
+           tip: [["Florence-2 caption", "h"], [q(c.caption), "l"]].concat(
+             c.labels.length ? c.labels.map((l) => [`label #${l.id} ${l.type}  ${q(l.name)}`, "l"]) : [["no label under this box", "m"]]),
+           list: [c.labels.length ? `caption vs. ${c.labels[0].type}` : "caption, no label", c.labels.length ? [c.caption, c.labels[0].name] : c.caption] };
+}
+function finalDraw(s, f, color) {
+  return { box: f.bbox, stroke: color, w: 1.5,
+           tip: [[`Final element #${f.id} · ${f.source}`, "h"]].concat(f.text ? [[`text ${q(f.text)}`, "l"]] : [])
+             .concat(f.caption ? [[`caption ${q(f.caption)}`, "l"]] : []),
+           list: [`#${f.id} ${f.source}`, f.text || f.caption || ""] };
+}
+function movedDraw(s, f) {
+  const srcs = f.from_ocr.map((i) => s.ocr.items[i]);
+  const main = { box: f.bbox, stroke: C.moved, w: 2,
+    tip: [[`Final element #${f.id} · detector box + OCR text`, "h"], [`text ${q(f.text)}`, "l"],
+          [`moved here from ${srcs.length} OCR box${srcs.length === 1 ? "" : "es"}: ${srcs.map((o) => q(o.text)).join(", ")}`, "m"]],
+    list: [`moved onto detector box #${f.id}`, f.text] };
+  const c = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  const ghosts = srcs.map((o) => ({ box: o.bbox, stroke: C.moved, w: 1, dash: "2 2", off: 0, ghost: true,
+    tip: [["Original OCR box (moved by the merge)", "h"], [q(o.text), "l"], [`now part of final element #${f.id}`, "m"]],
+    line: [...c(o.bbox), ...c(f.bbox)] }));
+  return [main, ...ghosts];
+}
+function mergeLabels(s, status) {
+  return s.truth.filter((t) => s.merge.labels[t.id] && s.merge.labels[t.id].status === status).map((t) => {
+    const r = s.merge.labels[t.id];
+    return { box: t.bbox, stroke: C.lost, w: 1.5, fill: "rgba(244,114,182,.3)", off: 0,
+             tip: [["Text lost in merge", "h"], [`label ${q(t.text)}`, "l"], [`OCR read ${q(r.pre_hyp)} before the merge`, "l"],
+                   ["the merge moved it onto a detector box whose center is outside this label, so the eval counts it as missed", "m"]],
+             list: ["lost in merge", [t.text, r.pre_hyp]] };
+  });
+}
+
+// ------------------------------------------------------------------ state
+const on = {};  // "group.sub" -> bool
+GROUPS.forEach((g) => g.subs.forEach((s) => { on[`${g.key}.${s.key}`] = false; }));
+const state = { order: [], cur: 0, zoom: "fit", tab: D.has_pred ? "det" : null, open: {} };
+GROUPS.forEach((g) => { state.open[g.key] = true; });
+const screens = D.screens;
+const cur = () => screens[state.order[state.cur]];
+const scale = (s) => ($("img").clientWidth || s.w) / s.w;
+
+function applyTab(key) {
+  state.tab = key;
+  const t = TABS.find((x) => x.key === key);
+  Object.keys(on).forEach((k) => { on[k] = false; });
+  t.on.forEach((p) => { const [g, s] = p.split("."); Object.keys(on).forEach((k) => {
+    if (k.startsWith(g + ".") && (s === "*" || k === p)) on[k] = true; }); });
+  GROUPS.forEach((g) => { state.open[g.key] = key === "all" || g.key === key || t.on.some((p) => p.startsWith(g.key + ".")); });
+  renderTabs(); if (cur()) show(false);
+}
+
+// ------------------------------------------------------------------ drawing
+function place(node, d, s, k) {
+  if (node.tagName === "line") {
+    node.setAttribute("x1", d.line[0] * s.w); node.setAttribute("y1", d.line[1] * s.h);
+    node.setAttribute("x2", d.line[2] * s.w); node.setAttribute("y2", d.line[3] * s.h); return;
+  }
+  const [x1, y1, x2, y2] = d.box, o = (d.off ?? 0) / k;
+  let x = x1 * s.w - o, y = y1 * s.h - o, w = (x2 - x1) * s.w + 2 * o, h = (y2 - y1) * s.h + 2 * o;
+  if (w < 1) { x += (w - 1) / 2; w = 1; }
+  if (h < 1) { y += (h - 1) / 2; h = 1; }
+  node.setAttribute("x", x); node.setAttribute("y", y); node.setAttribute("width", w); node.setAttribute("height", h);
+}
+function layout() {
+  const s = cur(); if (!s) return;
+  const k = scale(s);
+  $("svg").querySelectorAll("rect, line").forEach((n) => { if (n._d) place(n, n._d, s, k); });
+}
+function drawOverlay(s) {
+  const svg = $("svg");
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${s.w} ${s.h}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  const k = scale(s);
+  // Bottom to top: truth, then each part; within a layer, big boxes first so small ones stay hoverable.
+  GROUPS.forEach((g) => {
+    if (g.pred && !s.has_pred) return;
+    g.subs.forEach((sub) => {
+      const key = `${g.key}.${sub.key}`;
+      const ds = sub.items(s);
+      sub._count = ds.filter((d) => !d.ghost).length;
+      const layer = document.createElementNS(SVGNS, "g");
+      layer.dataset.key = key;
+      layer.style.display = on[key] ? "" : "none";
+      ds.map((d) => ({ ...d, off: d.off ?? g.off, group: g, sub }))
+        .sort((a, b) => (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]) - (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]))
+        .forEach((d) => {
+          if (d.line) {
+            const ln = document.createElementNS(SVGNS, "line");
+            ln._d = d; ln.style.stroke = d.stroke; ln.style.strokeWidth = "1px"; ln.style.strokeDasharray = "3 3";
+            place(ln, d, s, k); layer.appendChild(ln);
+          }
+          const r = document.createElementNS(SVGNS, "rect");
+          r._d = d; r.style.stroke = d.stroke; r.style.strokeWidth = d.w + "px";
+          if (d.dash) r.style.strokeDasharray = d.dash;
+          if (d.fill) r.style.fill = d.fill;
+          place(r, d, s, k); layer.appendChild(r);
+        });
+      svg.appendChild(layer);
+    });
+  });
+}
+function applyVisibility() {
+  $("svg").querySelectorAll("g").forEach((g) => { g.style.display = on[g.dataset.key] ? "" : "none"; });
+}
+
+// ------------------------------------------------------------------ panels
+function renderTabs() {
+  const box = $("tabs");
+  box.replaceChildren();
+  if (!D.has_pred) { box.style.display = "none"; return; }
+  TABS.forEach((t, i) => {
+    const b = el("button", { role: "tab", "aria-selected": String(t.key === state.tab) });
+    b.className = t.key === state.tab ? "on" : "";
+    const g = GROUPS.find((x) => x.key === t.key);
+    if (g) { const d = el("span", { class: "dot" }); d.style.background = g.dot; b.appendChild(d); }
+    b.append(document.createTextNode(t.name), el("kbd", {}, String(i + 1)));
+    b.onclick = () => applyTab(t.key);
+    box.appendChild(b);
+  });
+}
+function renderGroups(s) {
+  const box = $("groups");
+  box.replaceChildren();
+  const note = el("div", { class: "legend-top" });
+  const f = el("span", { class: "sw" }); f.style.borderColor = "#9a9ca5"; f.style.background = "rgba(154,156,165,.35)"; f.style.borderWidth = "1px";
+  const o = el("span", { class: "sw" }); o.style.borderColor = "#9a9ca5";
+  note.append(f, document.createTextNode(" filled = true label"), o, document.createTextNode(" outline = model output"));
+  box.appendChild(note);
+  GROUPS.forEach((g) => {
+    const disabled = g.pred && !s.has_pred;
+    const wrap = el("div", { class: "grp" + (state.open[g.key] ? "" : " closed") + (disabled ? " disabled" : "")
+                                     + (state.tab === g.key ? " focus" : "") });
+    const head = el("div", { class: "ghead" });
+    const keys = g.subs.map((x) => `${g.key}.${x.key}`);
+    const all = el("input", { type: "checkbox", "aria-label": `Show all of ${g.name}` });
+    const n = keys.filter((k) => on[k]).length;
+    all.checked = n === keys.length; all.indeterminate = n > 0 && n < keys.length;
+    all.onclick = (e) => { e.stopPropagation(); const v = n < keys.length; keys.forEach((k) => { on[k] = v; }); applyVisibility(); renderGroups(s); };
+    const dot = el("span", { class: "dot" }); dot.style.background = g.dot;
+    head.append(el("span", { class: "caret" }, "▾"), all, dot, el("span", { class: "gname" }, g.name));
+    head.onclick = () => { state.open[g.key] = !state.open[g.key]; renderGroups(s); };
+    wrap.appendChild(head);
+    const body = el("div", { class: "gbody" });
+    body.appendChild(el("div", { class: "gcmp" }, g.vs));
+    g.subs.forEach((sub) => {
+      const key = `${g.key}.${sub.key}`;
+      const row = el("label", { class: "srow" });
+      const cb = el("input", { type: "checkbox" });
+      cb.checked = on[key];
+      cb.onchange = () => { on[key] = cb.checked; applyVisibility(); renderGroups(s); };
+      const sw = el("span", { class: "sw" });
+      sw.style.borderColor = sub.color; if (sub.dash) sw.style.borderStyle = "dashed";
+      if (sub.fill) { sw.style.background = sub.fill; sw.style.borderWidth = "1px"; }
+      row.append(cb, sw, el("span", {}, sub.name), el("span", { class: "n" }, disabled ? "" : String(sub._count ?? "")));
+      body.appendChild(row);
+    });
+    wrap.appendChild(body);
+    box.appendChild(wrap);
+  });
+}
+
+function renderStats(s) {
+  $("sid").textContent = `${s.id} · ${s.w}×${s.h} · ${s.app}`;
+  const box = $("stats");
+  box.replaceChildren();
+  const hd = (name, color, cmp) => {
+    const h = el("div", { class: "hd" }); const d = el("span", { class: "dot" }); d.style.background = color;
+    h.append(d, document.createTextNode(name)); box.appendChild(h);
+    if (cmp) box.appendChild(el("div", { class: "cmp" }, cmp));
+  };
+  const add = (k, v, cls) => box.append(el("span", { class: "k" }, k), el("span", cls ? { class: cls } : {}, v));
+  const ms = (m) => Object.entries(m || {}).forEach(([k, v]) => add(`${k} ms`, v.toLocaleString()));
+  if (!s.has_pred) {
+    add("Labels", s.stats.labels); add("With text", s.stats.text_labels); add("Interactable", s.stats.interactables); return;
+  }
+  const show = (k) => state.tab === "all" || state.tab === k;
+  if (show("det")) {
+    const d = s.detector.stats; hd("Detector", C.det, "vs. labeled interactables");
+    add("Recall", `${pct(d.recall)}  (${d.matched}/${d.interactables})`, grade(d.recall));
+    add("Precision", `${pct(d.precision)}  (${d.matched}/${d.boxes})`, grade(d.precision)); ms(d.ms);
+  }
+  if (show("ocr")) {
+    const o = s.ocr.stats; hd("OCR, before merge", C.ocr, "vs. labeled text");
+    add("CER", pct(o.CER), grade(o.CER, true));
+    add("Text found", `${pct(o.text_recall)}  (${o.text_found}/${o.text_labels})`, grade(o.text_recall));
+    add("Boxes", `${o.boxes}  (${o.on_no_label} on no label)`); ms(o.ms);
+  }
+  if (show("cap")) {
+    const c = s.caption.stats; hd("Florence-2", C.cap, "vs. labels under each box");
+    add("Boxes captioned", c.captioned); add("On a label", `${c.on_label} / ${c.captioned}`); ms(c.ms);
+  }
+  if (show("merge")) {
+    const m = s.merge.stats; hd("Merge → final output", C.merge, "vs. labeled text (the eval's numbers)");
+    add("CER (end-to-end)", pct(m.CER), grade(m.CER, true));
+    add("Text found", `${pct(m.text_recall)}  (${m.text_found}/${m.text_labels})`, grade(m.text_recall));
+    add("Text lost in merge", m.lost_in_merge, m.lost_in_merge ? "bad" : "");
+    add("OCR text kept / moved", `${m.text_kept} / ${m.text_moved}`);
+    add("Detector boxes dropped", m.det_dropped); add("Final elements", m.final_elements);
+    add("Merge IoU", m.merge_iou); ms(m.ms);
+    if (!m.stages_recorded) add("Note", "old parse: stages rebuilt from final output");
+  }
+}
+
+function renderList(s) {
+  const box = $("elist");
+  box.replaceChildren();
+  const g = GROUPS.find((x) => x.key === state.tab);
+  $("elist-title").textContent = g ? `${g.name}: items (problems first)` : "Problems in every part";
+  const subs = g ? [...g.subs].sort((a, b) => (b.err ? 1 : 0) - (a.err ? 1 : 0)).map((x) => [g, x])
+                 : GROUPS.filter((x) => x.pred).flatMap((x) => x.subs.filter((y) => y.err).map((y) => [x, y]));
+  if (!s.has_pred) { box.appendChild(el("div", { class: "empty" }, "No parses loaded (labels only).")); return; }
+  let n = 0;
+  subs.forEach(([grp, sub]) => {
+    sub.items(s).filter((d) => d.list && !d.ghost).forEach((d) => {
+      if (n++ > 400) return;
+      const r = el("div", { class: "erow" });
+      const k = el("div", { class: "k" });
+      const tag = el("span", { class: "tag" }, grp.name.split(" ")[0]); tag.style.background = grp.dot;
+      k.append(tag, document.createTextNode(d.list[0])); k.style.color = sub.color;
+      r.appendChild(k);
+      const tx = d.list[1];
+      if (tx != null && tx !== "") {
+        const t = el("div", { class: "t" });
+        if (Array.isArray(tx)) t.append(document.createTextNode(q(tx[0])), el("span", { class: "arrow" }, "  →  "), document.createTextNode(q(tx[1])));
+        else t.textContent = q(tx);
+        r.appendChild(t);
+      }
+      r.onclick = () => { on[`${grp.key}.${sub.key}`] = true; applyVisibility(); renderGroups(s); highlight(d.box); };
+      box.appendChild(r);
+    });
+  });
+  if (!n) box.appendChild(el("div", { class: "empty" }, "Nothing here on this screenshot."));
+  if (n > 400) box.appendChild(el("div", { class: "empty" }, `+ ${n - 400} more`));
+}
+
+function highlight(box) {
+  const s = cur(), svg = $("svg");
+  svg.querySelectorAll("rect.hl").forEach((r) => r.remove());
+  const r = document.createElementNS(SVGNS, "rect");
+  r._d = { box, off: 0 }; r.setAttribute("class", "hl"); place(r, r._d, s, scale(s));
+  svg.appendChild(r);
+  const main = $("main"), k = scale(s);
+  main.scrollTo({ left: ((box[0] + box[2]) / 2) * s.w * k - main.clientWidth / 2 + $("stage").offsetLeft,
+                  top: ((box[1] + box[3]) / 2) * s.h * k - main.clientHeight / 2, behavior: "smooth" });
+  setTimeout(() => r.remove(), 3200);
+}
+
+// ------------------------------------------------------------------ screenshot list + navigation
+const SORTS = D.has_pred ? [
+  ["id", "Sort: id", null],
+  ["cer", "Worst end-to-end CER", (s) => -(s.merge.stats.CER ?? -1)],
+  ["ocr", "Worst OCR CER (before merge)", (s) => -(s.ocr.stats.CER ?? -1)],
+  ["det", "Worst detector recall", (s) => s.detector.stats.recall ?? 2],
+  ["lost", "Most text lost in merge", (s) => -s.merge.stats.lost_in_merge],
+] : [["id", "Sort: id", null]];
+const badge = (s) => {
+  if (!s.has_pred) return null;
+  const sort = $("sort").value;
+  if (sort === "ocr") return [pct(s.ocr.stats.CER), grade(s.ocr.stats.CER, true), "OCR CER"];
+  if (sort === "det") return [pct(s.detector.stats.recall), grade(s.detector.stats.recall), "detector recall"];
+  if (sort === "lost") return [String(s.merge.stats.lost_in_merge), s.merge.stats.lost_in_merge ? "bad" : "good", "text lost in merge"];
+  return [pct(s.merge.stats.CER), grade(s.merge.stats.CER, true), "end-to-end CER"];
+};
+function refreshOrder(keepId) {
+  const f = $("filter").value.toLowerCase(), src = $("source").value;
+  const key = SORTS.find((x) => x[0] === $("sort").value)[2];
+  state.order = screens.map((s, i) => i).filter((i) => {
+    const s = screens[i];
+    return (!src || s.source === src) && (!f || s.id.toLowerCase().includes(f) || s.app.toLowerCase().includes(f));
+  }).sort((a, b) => (key ? key(screens[a]) - key(screens[b]) : 0) || screens[a].id.localeCompare(screens[b].id));
+  const pos = state.order.findIndex((i) => screens[i].id === keepId);
+  state.cur = pos >= 0 ? pos : 0;
+  renderScreenList();
+  if (state.order.length) show();
+}
+function renderScreenList() {
+  const list = $("list");
+  list.replaceChildren();
+  state.order.forEach((i, pos) => {
+    const s = screens[i];
+    const row = el("div", { class: "item" + (pos === state.cur ? " active" : "") });
+    const name = el("div", { class: "name" });
+    name.append(el("div", {}, s.id), el("div", { class: "sub" }, `${s.app} · ${s.complexity}`));
+    row.appendChild(name);
+    const b = badge(s);
+    if (b) row.appendChild(el("span", { class: "badge " + b[1], title: b[2] }, b[0]));
+    row.onclick = () => { state.cur = pos; show(); };
+    list.appendChild(row);
+  });
+}
+function setZoom() {
+  $("stage").style.width = state.zoom === "fit" ? "100%" : cur().w + "px";
+  $("zoom").textContent = state.zoom === "fit" ? "Fit" : "100%";
+  layout();
+}
+function show(resetScroll = true) {
+  const s = cur();
+  if ($("img").getAttribute("src") !== s.img) $("img").src = s.img;
+  $("img").alt = s.id;
+  drawOverlay(s); renderStats(s); renderGroups(s); renderList(s); setZoom();
+  $("pos").textContent = `${state.cur + 1} / ${state.order.length}`;
+  document.querySelectorAll("#list .item").forEach((r, i) => r.classList.toggle("active", i === state.cur));
+  document.querySelector("#list .item.active")?.scrollIntoView({ block: "nearest" });
+  history.replaceState(null, "", "#" + encodeURIComponent(s.id));
+  if (resetScroll) $("main").scrollTo(0, 0);
+}
+function step(d) { if (!state.order.length) return; state.cur = (state.cur + d + state.order.length) % state.order.length; show(); }
+
+// ------------------------------------------------------------------ hover: everything under the pointer
+const tip = $("tip");
+const clearHits = () => $("svg").querySelectorAll("rect.hit").forEach((r) => r.classList.remove("hit"));
+$("svg").addEventListener("mousemove", (e) => {
+  const s = cur(), b = $("svg").getBoundingClientRect(), k = scale(s);
+  const px = (e.clientX - b.left) / b.width * s.w, py = (e.clientY - b.top) / b.height * s.h;
+  const hits = [];
+  $("svg").querySelectorAll("g").forEach((g) => {
+    if (g.style.display === "none") return;
+    for (const r of g.querySelectorAll("rect")) {
+      const d = r._d, o = (d.off ?? 0) / k;
+      if (px >= d.box[0] * s.w - o && px <= d.box[2] * s.w + o && py >= d.box[1] * s.h - o && py <= d.box[3] * s.h + o) hits.push(r);
+    }
+  });
+  clearHits();
+  if (!hits.length) { tip.style.display = "none"; return; }
+  hits.forEach((r) => r.classList.add("hit"));
+  const order = GROUPS.map((g) => g.key);
+  hits.sort((a, c) => order.indexOf(a._d.group.key) - order.indexOf(c._d.group.key));
+  const parts = new Set(hits.map((r) => r._d.group.name));
+  const kids = [];
+  if (hits.length > 1) kids.push(el("div", { class: "count" }, `${hits.length} boxes here · from ${[...parts].join(", ")}`));
+  hits.slice(0, 7).forEach((r) => {
+    const d = r._d, sec = el("div", { class: "sec" }), h = el("div", { class: "h" });
+    const tag = el("span", { class: "tag" }, d.group.name); tag.style.background = d.group.dot;
+    h.append(tag, document.createTextNode(d.tip[0][0]));
+    sec.append(h, ...d.tip.slice(1).map(([t, c]) => el("div", { class: c }, t)));
+    kids.push(sec);
+  });
+  if (hits.length > 7) kids.push(el("div", { class: "m" }, `+ ${hits.length - 7} more`));
+  tip.replaceChildren(...kids);
+  tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  const y = e.clientY + 16 + tip.offsetHeight > innerHeight ? Math.max(8, e.clientY - tip.offsetHeight - 10) : e.clientY + 16;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+});
+$("svg").addEventListener("mouseleave", () => { tip.style.display = "none"; clearHits(); });
+
+// ------------------------------------------------------------------ wiring
+$("run").textContent = D.title;
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("zoom").onclick = () => { state.zoom = state.zoom === "fit" ? "full" : "fit"; setZoom(); };
+SORTS.forEach(([v, label]) => $("sort").appendChild(el("option", { value: v }, label)));
+[...new Set(screens.map((s) => s.source))].sort().forEach((v) => $("source").appendChild(el("option", { value: v }, v)));
+$("filter").oninput = () => refreshOrder(cur()?.id);
+$("source").onchange = $("sort").onchange = () => refreshOrder(cur()?.id);
+document.querySelectorAll("select").forEach((s) => s.addEventListener("change", () => s.blur()));
+$("img").addEventListener("load", layout);
+addEventListener("resize", layout);
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target instanceof Element && e.target.matches("input[type=text], input:not([type]), select")) return;
+  if (e.key === "ArrowRight" || e.key === "j") { step(1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft" || e.key === "k") { step(-1); e.preventDefault(); }
+  else if (e.key === "z") $("zoom").click();
+  else if (D.has_pred && /^[1-5]$/.test(e.key)) applyTab(TABS[+e.key - 1].key);
+});
+if (D.has_pred) applyTab("det"); else on["truth.all"] = true;
+renderTabs();
+refreshOrder(decodeURIComponent(location.hash.slice(1)));
+</script>
+</body>
+</html>
