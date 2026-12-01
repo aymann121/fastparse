@@ -5,16 +5,19 @@ eval script can run them by name, e.g. ``--pipeline omniparser_v2``.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 from PIL import Image
 
-from fastparse.components.base import OCR, Captioner, Detector
-from fastparse.components.omniparser_v2 import YoloDetector
+from fastparse.components.base import OCR, Captioner, Detections, Detector, TextItem
 from fastparse.schema import Element, ParseResult
 from fastparse.timing import StageTimer
+
+
+def to_rgb_array(image: Image.Image | np.ndarray) -> np.ndarray:
+    return np.asarray(image.convert("RGB")) if isinstance(image, Image.Image) else image
 
 
 def _int_box_area(box, w: int, h: int) -> int:
@@ -32,61 +35,89 @@ class Pipeline:
         return {"detector": self.detector, "ocr": self.ocr, "captioner": self.captioner}
 
     def parse(self, image: Image.Image | np.ndarray) -> ParseResult:
-        from fastparse.components.omniparser_v2 import annotate_som, remove_overlap_new
+        from fastparse.components.omniparser_v2 import annotate_som
 
         timer = StageTimer(sync_cuda=self.device.startswith("cuda"))
         with timer.stage("total"):
             with timer.stage("preprocess"):
-                if isinstance(image, Image.Image):
-                    image = np.asarray(image.convert("RGB"))
-                h, w = image.shape[:2]
-
+                image = to_rgb_array(image)
             texts = self.ocr.read(image, timer)
             dets = self.detector.detect(image, timer)
-
-            with timer.stage("merge"):
-                ocr_elems = [{"type": "text", "bbox": t.bbox, "interactivity": False, "content": t.text,
-                              "source": "box_ocr_content_ocr"} for t in texts if _int_box_area(t.bbox, w, h) > 0]
-                det_elems = [{"type": "icon", "bbox": b, "interactivity": True, "content": None}
-                             for b in dets.boxes.tolist() if _int_box_area(b, w, h) > 0]
-                merged = remove_overlap_new(boxes=det_elems, iou_threshold=self.merge_iou, ocr_bbox=ocr_elems)
-                merged = sorted(merged, key=lambda e: e["content"] is None)  # boxes needing a caption go last
-                start = next((i for i, e in enumerate(merged) if e["content"] is None), -1)
-
-            if self.captioner is not None and merged:
-                all_boxes = np.array([e["bbox"] for e in merged], dtype=np.float32)
-                # Upstream quirk kept for a faithful baseline: when no box needs a caption,
-                # start == -1 is truthy and the last box is captioned anyway (result unused).
-                to_caption = all_boxes[start:] if start else all_boxes
-                captions = self.captioner.caption(image, to_caption, timer)
-                for e in merged:
-                    if e["content"] is None:
-                        e["content"] = captions.pop(0)
-
-            with timer.stage("postprocess"):
-                elements = []
-                for i, e in enumerate(merged):
-                    if e["type"] == "text":
-                        el = Element(i, "text", e["bbox"], False, text=e["content"], source="ocr")
-                    elif e.get("source") == "box_yolo_content_ocr":
-                        el = Element(i, "icon", e["bbox"], True, text=e["content"].strip(), source="detector+ocr")
-                    else:
-                        el = Element(i, "icon", e["bbox"], True, caption=e["content"], source="detector+caption")
-                    elements.append(el)
+            elements = self.assemble(image, texts, dets, timer)
 
         if self.annotate:  # set-of-marks overlay for an LLM agent; timed outside "total"
             with timer.stage("annotate"):
                 annotate_som(image, np.array([e.bbox for e in elements], dtype=np.float32).reshape(-1, 4))
 
-        # Every stage's raw output, for tools/view_parses.py. Built after timing, so it costs no measured time.
-        stages = {"ocr": [{"bbox": [round(float(v), 5) for v in t.bbox], "text": t.text,
-                           "score": round(float(t.score), 4)} for t in texts],
-                  "detector": {"boxes": np.round(dets.boxes.astype(float), 5).tolist(),
-                               "scores": np.round(dets.scores.astype(float), 4).tolist()},
-                  "captioned": [e.id for e in elements if e.source == "detector+caption"],
-                  "merge_iou": self.merge_iou}
+        h, w = image.shape[:2]
         return ParseResult(elements=elements, width=w, height=h, timings_ms=timer.as_dict(),
-                           meta={"pipeline": self.name, "stages": stages})
+                           meta={"pipeline": self.name, "stages": self.stage_outputs(texts, dets, elements)})
+
+    def assemble(self, image: np.ndarray, texts: list[TextItem], dets: Detections, timer: StageTimer,
+                 known_caption: Callable[[list[float]], str | None] | None = None) -> list[Element]:
+        """OmniParser's merge of OCR text and detector boxes, captions for the boxes left without text, numbering.
+
+        ``known_caption(box)`` returns a caption already known for a detector box, or None; only boxes it returns
+        None for go to the captioner. fastparse/incremental.py uses it to skip boxes whose pixels did not change.
+        """
+        from fastparse.components.omniparser_v2 import remove_overlap_new
+
+        h, w = image.shape[:2]
+        with timer.stage("merge"):
+            ocr_elems = [{"type": "text", "bbox": t.bbox, "interactivity": False, "content": t.text,
+                          "source": "box_ocr_content_ocr"} for t in texts if _int_box_area(t.bbox, w, h) > 0]
+            det_elems = [{"type": "icon", "bbox": b, "interactivity": True, "content": None}
+                         for b in dets.boxes.tolist() if _int_box_area(b, w, h) > 0]
+            merged = remove_overlap_new(boxes=det_elems, iou_threshold=self.merge_iou, ocr_bbox=ocr_elems)
+            # With no OCR text, upstream returns the kept detector boxes as bare [x1, y1, x2, y2] lists (and then
+            # crashes); they are boxes that still need a caption, as they would be with text elsewhere on screen.
+            merged = [e if isinstance(e, dict) else {"type": "icon", "bbox": e, "interactivity": True,
+                                                     "content": None, "source": "box_yolo_content_yolo"}
+                      for e in merged]
+            merged = sorted(merged, key=lambda e: e["content"] is None)  # boxes needing a caption go last
+            start = next((i for i, e in enumerate(merged) if e["content"] is None), -1)
+
+        if self.captioner is not None and known_caption is not None:
+            todo = []
+            for e in merged:
+                if e["content"] is None:
+                    e["content"] = known_caption(e["bbox"])
+                    if e["content"] is None:
+                        todo.append(e)
+            if todo:
+                captions = self.captioner.caption(image, np.array([e["bbox"] for e in todo], np.float32), timer)
+                for e, c in zip(todo, captions):
+                    e["content"] = c
+        elif self.captioner is not None and merged:
+            all_boxes = np.array([e["bbox"] for e in merged], dtype=np.float32)
+            # Upstream quirk kept for a faithful baseline: when no box needs a caption,
+            # start == -1 is truthy and the last box is captioned anyway (result unused).
+            to_caption = all_boxes[start:] if start else all_boxes
+            captions = self.captioner.caption(image, to_caption, timer)
+            for e in merged:
+                if e["content"] is None:
+                    e["content"] = captions.pop(0)
+
+        with timer.stage("postprocess"):
+            elements = []
+            for i, e in enumerate(merged):
+                if e["type"] == "text":
+                    el = Element(i, "text", e["bbox"], False, text=e["content"], source="ocr")
+                elif e.get("source") == "box_yolo_content_ocr":
+                    el = Element(i, "icon", e["bbox"], True, text=e["content"].strip(), source="detector+ocr")
+                else:
+                    el = Element(i, "icon", e["bbox"], True, caption=e["content"], source="detector+caption")
+                elements.append(el)
+        return elements
+
+    def stage_outputs(self, texts: list[TextItem], dets: Detections, elements: list[Element]) -> dict:
+        """Every stage's raw output, for tools/view_parses.py. Built after timing, so it costs no measured time."""
+        return {"ocr": [{"bbox": [round(float(v), 5) for v in t.bbox], "text": t.text,
+                         "score": round(float(t.score), 4)} for t in texts],
+                "detector": {"boxes": np.round(dets.boxes.astype(float), 5).tolist(),
+                             "scores": np.round(dets.scores.astype(float), 4).tolist()},
+                "captioned": [e.id for e in elements if e.source == "detector+caption"],
+                "merge_iou": self.merge_iou}
 
     def model_files(self) -> dict[str, list[Path]]:
         return {k: c.model_files() for k, c in self.components().items() if c is not None}

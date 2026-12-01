@@ -31,6 +31,7 @@ fastparse/                 the package; everything the eval runs lives here
   schema.py                shared output format (Element, ParseResult)
   timing.py                StageTimer, per-stage timing
   pipeline.py              Pipeline (detector + OCR + captioner + merge) and the registry of named pipelines
+  incremental.py           IncrementalParser: re-parses only what changed since the previous frame
   paths.py                 repo paths and pinned model revisions
   components/base.py       Detector / OCR / Captioner interfaces
   components/omniparser_v2.py   baseline components (YOLO11-m, EasyOCR, PaddleOCR, Florence-2)
@@ -41,6 +42,7 @@ fastparse/                 the package; everything the eval runs lives here
   icon_labels.py           fixed icon label list: clustering of Florence-2 captions
   eval/run.py              fastparse-eval CLI
   eval/ocr_bench.py        fastparse-ocr-bench: OCR-only timing + accuracy, finder and reader scored separately
+  eval/sequences.py        fastparse-seq-eval: incremental vs full parse on recorded sequences (speed, agreement)
   eval/metrics.py          mAP, small-element recall, OCR CER, icon accuracy, model size
   eval/data.py             data/manifest.json loader
 scripts/                   reusable tools
@@ -144,6 +146,37 @@ sub-layer can be switched on or off:
 box whose center is outside the label. Hover lists every visible box under the pointer; the item list shows
 the focused part's problems first (click to locate). Sort screenshots by worst CER, worst detector recall,
 or most text lost in merge. `--parses` can be repeated to combine runs.
+
+## Incremental parsing (screen sequences)
+
+`IncrementalParser` (`fastparse/incremental.py`) wraps any registered pipeline and keeps the last frame's result.
+Each new frame is diffed against it in 32 px tiles, and only the changed parts are parsed again:
+
+```python
+from fastparse.incremental import IncrementalParser
+from fastparse.pipeline import build_pipeline
+
+inc = IncrementalParser(build_pipeline("omniparser_v2"))
+result = inc.parse(frame)        # same ParseResult as Pipeline.parse
+result.meta["incremental"]       # mode (full / partial / unchanged), reparsed_frac, regions, scroll_dy, ...
+```
+
+- Unchanged frames, and changes thinner than 3 px (a blinking caret), run no model.
+- A vertical scroll moves the saved results and parses only the newly exposed strip.
+- OCR reads only the changed regions, each grown to whole text lines. Detector boxes outside them keep their
+  captions.
+- The detector still runs on the whole frame. The team's INT8 exports take a fixed 1280 px input, so a crop would
+  cost as much as the full frame.
+- If more than half the screen changed, the frame gets a full parse.
+
+`fastparse-seq-eval` checks it on interaction sequences (`tools/record_sequence.py`). It parses every frame both
+ways and reports the speedup, the share of the screen re-parsed, and how the incremental result agrees with a fresh
+full parse:
+
+```bash
+fastparse-seq-eval --pipeline omniparser_v2 --split test           # sequences listed in data/manifest.json
+fastparse-seq-eval --pipeline omniparser_v2 data/sequences/<id>     # or sequence folders
+```
 
 ## OCR work: text finder vs text reader
 
