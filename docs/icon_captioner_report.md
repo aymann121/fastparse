@@ -349,6 +349,40 @@ icon\_classifier & -- & -- & -- & -- & -- & 0.035 & 143 \\
 
 The columns are Version, CPU ms, GPU ms, mAP@0.5, Small recall, OCR CER, Icon acc. and Size MB.
 
+### 5e. Where the label accuracy is lost (added 2026-12-02)
+
+Label accuracy in the shared eval is below 5% for every pipeline. To see why, `experiments/icon_captioner/diagnose_icon_task.py` re-runs the `icon_classifier` pipeline on the 150 test screenshots (main at e9ffb4e), reproduces the shared eval exactly (6,631 labeled elements, 2,429 matched, 230 correct) and records every labeled element. Summary: `results/icon_captioner/icon_task_diagnosis.json`. The original captioner was not re-run for this breakdown (no time before the deadline); its shared eval count is 311.
+
+**1. Most labeled elements never reach the captioner (the boxes, not my part).**
+
+| Labeled elements | Count | Share (%) |
+|-|-|-|
+| Matched to a predicted element with a caption (an icon box) | 2,429 | 36.6 |
+| Matched only to an OCR text element | 1,918 | 28.9 |
+| Matched to nothing at IoU 0.5 | 2,284 | 34.4 |
+
+For 1,531 of the 1,918 elements matched only to OCR text (79.8%), the OCR text equals the true name: the pipeline output already carries the right name for these links, buttons and menus, but the icon task only scores predictions that have a caption, so they count as wrong.
+
+**2. Most true names cannot be written with the label list (the scoring rule and the label list).** Of the 2,429 matched elements, 641 have a true name that is spelled like one of the 390 label names, 228 more map to a real label through the caption-to-label map ("close window" to `close`), 236 map to `other`, and 1,324 are not in the map at all (application names such as "thunderbird mail", proper nouns, long phrases). The shared rule maps only the prediction, so 641 (9.7% of all 6,631) is the most any label-list captioner can score on these boxes. With both sides mapped the most is 869.
+
+**3. What the classifier does on the 869 elements it could get right.** Same label as the true name: 295 (33.9%). `other`: 321 (36.9%). A different real label: 253 (29.1%).
+
+**Kinds of the 2,199 matched elements scored wrong**, each element in one kind:
+
+| Kind | Count | Is it a classifier error? |
+|-|-|-|
+| True name and prediction both map to `other` | 797 | No: the name is outside the label list |
+| True name cannot be mapped, prediction is a real label ("ubuntu software" against `app store`) | 675 | No under this label list; a free-text name is needed |
+| Same label once the true name is mapped too ("close window" against `close`, "reload" against `refresh`) | 65 | No: wording only |
+| Prediction is a word of the true name ("align center" against `center`, "firefox web browser" against `firefox`) | 90 | No: wording only |
+| True name is the element's visible text | 6 | No |
+| Classifier says `other`, true name maps to a real label | 321 | Yes |
+| Wrong real label ("print" against `search`, "table" against `grid`) | 245 | Yes |
+
+So 1,633 of the 2,199 (74.3%) are not mistakes of the classifier in a useful sense, and 566 (25.7%) are: too many `other` answers and confusions between labels. The wrong-label pairs were not sorted into near-synonyms and real confusions; the 40 most frequent pairs are in the summary file for a person to judge.
+
+**What follows.** The low number is mainly a property of the task: boxes (item 1), free-text names scored against a fixed label list (item 2). It is the same for the original captioner, which scores 311. The real weakness of the classifier is its `other` rate on unfamiliar screenshots (321 of 869), which matches the 45.1% `other` rate in section 5a. Three changes would raise the score and were not made: counting OCR text elements in the icon task and mapping the true names (both in the shared eval, Ayman's part); and training the classifier on true names, which needs the datasets' annotation files (only ScreenParse's are still on disk, and they name about 9.5% of its icons). No model was retrained for this section.
+
 ## 6. Error analysis of the classifier
 
 Test split, `icon_classifier` (INT8), label agreement 77.7% (`errors_icon_classifier.json`). The 22.3% of errors split into:

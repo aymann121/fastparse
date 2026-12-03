@@ -272,3 +272,10 @@ report (section 9).
     AI coding assistant (Claude Code) under my direction. Tests and an independent automated
     review passed, but treat it like any unreviewed teammate code until someone on the team
     has read it.
+
+## Update 2026-12-02: why label accuracy is below 5%
+
+Section 5e of `docs/icon_captioner_report.md` breaks the icon task down element by element for `icon_classifier` (script `experiments/icon_captioner/diagnose_icon_task.py`, summary `results/icon_captioner/icon_task_diagnosis.json`). In short: 4,202 of the 6,631 labeled elements never reach a captioner (1,918 are matched only by an OCR text element, and for 1,531 of those the OCR text already equals the true name; 2,284 match nothing); of the 2,429 that do, only 641 have a name spelled like a label. Of the 2,199 matched elements scored wrong, 1,633 are wording or names outside the label list and 566 are real classifier errors (321 `other`, 245 wrong label).
+
+- **Ayman:** two changes in the shared eval would make the icon task measure the captioner: count a predicted OCR text element whose text equals the true name, and map the true names through the label map as well. I did not touch the eval.
+- **Hunter, Landon:** 2,284 labeled elements (34.4%) match no predicted box at IoU 0.5 with the baseline detector and OCR; this number is yours to move, not the captioner's.

@@ -1,0 +1,1585 @@
+{
+ "icon_metrics_check": {
+  "icon_classifier": {
+   "labeled": 6631,
+   "matched": 2429,
+   "correct": 230
+  }
+ },
+ "labeled": 6631,
+ "matched": 2429,
+ "a_boxes": {
+  "all": {
+   "text_only": 1918,
+   "captioned": 2429,
+   "none": 2284
+  },
+  "type": {
+   "button": {
+    "text_only": 614,
+    "none": 212,
+    "captioned": 104
+   },
+   "checkbox": {
+    "captioned": 17,
+    "none": 39,
+    "text_only": 15
+   },
+   "icon": {
+    "captioned": 2164,
+    "none": 1269,
+    "text_only": 75
+   },
+   "image": {
+    "captioned": 46,
+    "none": 55,
+    "text_only": 4
+   },
+   "input": {
+    "text_only": 116,
+    "none": 71,
+    "captioned": 22
+   },
+   "link": {
+    "text_only": 872,
+    "none": 481,
+    "captioned": 8
+   },
+   "menu": {
+    "text_only": 219,
+    "none": 88,
+    "captioned": 67
+   },
+   "other": {
+    "none": 69,
+    "captioned": 1
+   },
+   "text": {
+    "text_only": 3
+   }
+  },
+  "source": {
+   "ariaui": {
+    "captioned": 209,
+    "none": 234,
+    "text_only": 138
+   },
+   "gui360": {
+    "text_only": 223,
+    "captioned": 256,
+    "none": 344
+   },
+   "osatlas": {
+    "none": 794,
+    "captioned": 1702,
+    "text_only": 116
+   },
+   "web": {
+    "text_only": 1441,
+    "captioned": 262,
+    "none": 912
+   }
+  }
+ },
+ "b_names": {
+  "all": {
+   "not_a_key": 1324,
+   "in_list": 641,
+   "via_label_map": 228,
+   "key_to_other": 236
+  },
+  "type": {
+   "button": {
+    "not_a_key": 54,
+    "key_to_other": 18,
+    "in_list": 31,
+    "via_label_map": 1
+   },
+   "checkbox": {
+    "via_label_map": 1,
+    "not_a_key": 14,
+    "key_to_other": 2
+   },
+   "icon": {
+    "not_a_key": 1142,
+    "in_list": 608,
+    "key_to_other": 207,
+    "via_label_map": 207
+   },
+   "image": {
+    "not_a_key": 45,
+    "via_label_map": 1
+   },
+   "input": {
+    "via_label_map": 16,
+    "not_a_key": 3,
+    "key_to_other": 3
+   },
+   "link": {
+    "not_a_key": 4,
+    "key_to_other": 3,
+    "in_list": 1
+   },
+   "menu": {
+    "not_a_key": 61,
+    "key_to_other": 3,
+    "in_list": 1,
+    "via_label_map": 2
+   },
+   "other": {
+    "not_a_key": 1
+   }
+  },
+  "source": {
+   "ariaui": {
+    "via_label_map": 42,
+    "in_list": 54,
+    "not_a_key": 100,
+    "key_to_other": 13
+   },
+   "gui360": {
+    "in_list": 81,
+    "not_a_key": 134,
+    "via_label_map": 14,
+    "key_to_other": 27
+   },
+   "osatlas": {
+    "not_a_key": 932,
+    "key_to_other": 167,
+    "via_label_map": 163,
+    "in_list": 440
+   },
+   "web": {
+    "not_a_key": 158,
+    "in_list": 66,
+    "via_label_map": 9,
+    "key_to_other": 29
+   }
+  }
+ },
+ "e_ceiling": {
+  "matched": 2429,
+  "shared_label_list_only": 641,
+  "shared_free_text": 1965,
+  "both_sides": 869,
+  "any_variant_correct": 230
+ },
+ "f_text": {
+  "text_only": {
+   "all": {
+    "text_equals_name": 1531,
+    "text_differs": 387
+   },
+   "type": {
+    "button": {
+     "text_equals_name": 514,
+     "text_differs": 100
+    },
+    "checkbox": {
+     "text_equals_name": 10,
+     "text_differs": 5
+    },
+    "icon": {
+     "text_differs": 68,
+     "text_equals_name": 7
+    },
+    "image": {
+     "text_differs": 2,
+     "text_equals_name": 2
+    },
+    "input": {
+     "text_equals_name": 51,
+     "text_differs": 65
+    },
+    "link": {
+     "text_equals_name": 754,
+     "text_differs": 118
+    },
+    "menu": {
+     "text_equals_name": 190,
+     "text_differs": 29
+    },
+    "text": {
+     "text_equals_name": 3
+    }
+   },
+   "source": {
+    "ariaui": {
+     "text_differs": 34,
+     "text_equals_name": 104
+    },
+    "gui360": {
+     "text_equals_name": 139,
+     "text_differs": 84
+    },
+    "osatlas": {
+     "text_differs": 105,
+     "text_equals_name": 11
+    },
+    "web": {
+     "text_equals_name": 1277,
+     "text_differs": 164
+    }
+   }
+  },
+  "all_labeled": {
+   "all": {
+    "name_is_visible_text": 1881,
+    "not": 4750
+   },
+   "type": {
+    "button": {
+     "name_is_visible_text": 585,
+     "not": 345
+    },
+    "checkbox": {
+     "not": 48,
+     "name_is_visible_text": 23
+    },
+    "icon": {
+     "not": 3488,
+     "name_is_visible_text": 20
+    },
+    "image": {
+     "not": 102,
+     "name_is_visible_text": 3
+    },
+    "input": {
+     "name_is_visible_text": 83,
+     "not": 126
+    },
+    "link": {
+     "name_is_visible_text": 940,
+     "not": 421
+    },
+    "menu": {
+     "name_is_visible_text": 224,
+     "not": 150
+    },
+    "other": {
+     "not": 70
+    },
+    "text": {
+     "name_is_visible_text": 3
+    }
+   },
+   "source": {
+    "ariaui": {
+     "not": 439,
+     "name_is_visible_text": 142
+    },
+    "gui360": {
+     "name_is_visible_text": 169,
+     "not": 654
+    },
+    "osatlas": {
+     "not": 2595,
+     "name_is_visible_text": 17
+    },
+    "web": {
+     "name_is_visible_text": 1553,
+     "not": 1062
+    }
+   }
+  }
+ },
+ "variants": {
+  "icon_classifier": {
+   "c_shared": {
+    "all": {
+     "wrong": 2199,
+     "correct": 230
+    },
+    "type": {
+     "button": {
+      "wrong": 81,
+      "correct": 23
+     },
+     "checkbox": {
+      "wrong": 17
+     },
+     "icon": {
+      "wrong": 1957,
+      "correct": 207
+     },
+     "image": {
+      "wrong": 46
+     },
+     "input": {
+      "wrong": 22
+     },
+     "link": {
+      "wrong": 8
+     },
+     "menu": {
+      "wrong": 67
+     },
+     "other": {
+      "wrong": 1
+     }
+    },
+    "source": {
+     "ariaui": {
+      "wrong": 183,
+      "correct": 26
+     },
+     "gui360": {
+      "correct": 46,
+      "wrong": 210
+     },
+     "osatlas": {
+      "wrong": 1581,
+      "correct": 121
+     },
+     "web": {
+      "wrong": 225,
+      "correct": 37
+     }
+    }
+   },
+   "c_both_sides": {
+    "all": {
+     "true_other": 759,
+     "other_other": 801,
+     "same_label": 295,
+     "wrong_label": 253,
+     "pred_other": 321
+    },
+    "type": {
+     "button": {
+      "other_other": 37,
+      "true_other": 35,
+      "same_label": 23,
+      "wrong_label": 5,
+      "pred_other": 4
+     },
+     "checkbox": {
+      "wrong_label": 1,
+      "true_other": 15,
+      "other_other": 1
+     },
+     "icon": {
+      "true_other": 668,
+      "other_other": 681,
+      "same_label": 272,
+      "wrong_label": 236,
+      "pred_other": 307
+     },
+     "image": {
+      "other_other": 27,
+      "true_other": 18,
+      "pred_other": 1
+     },
+     "input": {
+      "wrong_label": 11,
+      "other_other": 2,
+      "true_other": 4,
+      "pred_other": 5
+     },
+     "link": {
+      "other_other": 7,
+      "pred_other": 1
+     },
+     "menu": {
+      "other_other": 45,
+      "true_other": 19,
+      "pred_other": 3
+     },
+     "other": {
+      "other_other": 1
+     }
+    },
+    "source": {
+     "ariaui": {
+      "wrong_label": 38,
+      "same_label": 42,
+      "true_other": 69,
+      "other_other": 44,
+      "pred_other": 16
+     },
+     "gui360": {
+      "same_label": 46,
+      "other_other": 83,
+      "wrong_label": 26,
+      "true_other": 78,
+      "pred_other": 23
+     },
+     "osatlas": {
+      "true_other": 499,
+      "other_other": 600,
+      "pred_other": 271,
+      "same_label": 167,
+      "wrong_label": 165
+     },
+     "web": {
+      "true_other": 113,
+      "other_other": 74,
+      "same_label": 40,
+      "wrong_label": 24,
+      "pred_other": 11
+     }
+    }
+   },
+   "d_confusions": [
+    [
+     [
+      "other",
+      "app store"
+     ],
+     49
+    ],
+    [
+     [
+      "other",
+      "next"
+     ],
+     38
+    ],
+    [
+     [
+      "other",
+      "line"
+     ],
+     37
+    ],
+    [
+     [
+      "other",
+      "copy"
+     ],
+     36
+    ],
+    [
+     [
+      "image",
+      "other"
+     ],
+     30
+    ],
+    [
+     [
+      "properties",
+      "other"
+     ],
+     28
+    ],
+    [
+     [
+      "document",
+      "other"
+     ],
+     27
+    ],
+    [
+     [
+      "other",
+      "table"
+     ],
+     26
+    ],
+    [
+     [
+      "other",
+      "yellow"
+     ],
+     26
+    ],
+    [
+     [
+      "navigator",
+      "other"
+     ],
+     26
+    ],
+    [
+     [
+      "other",
+      "pencil"
+     ],
+     25
+    ],
+    [
+     [
+      "styles",
+      "other"
+     ],
+     25
+    ],
+    [
+     [
+      "other",
+      "firefox"
+     ],
+     21
+    ],
+    [
+     [
+      "other",
+      "text box"
+     ],
+     21
+    ],
+    [
+     [
+      "other",
+      "maximize"
+     ],
+     20
+    ],
+    [
+     [
+      "other",
+      "close"
+     ],
+     19
+    ],
+    [
+     [
+      "other",
+      "news"
+     ],
+     19
+    ],
+    [
+     [
+      "other",
+      "play"
+     ],
+     18
+    ],
+    [
+     [
+      "other",
+      "square"
+     ],
+     17
+    ],
+    [
+     [
+      "other",
+      "center"
+     ],
+     17
+    ],
+    [
+     [
+      "copy",
+      "other"
+     ],
+     17
+    ],
+    [
+     [
+      "other",
+      "grid"
+     ],
+     16
+    ],
+    [
+     [
+      "move up or down",
+      "play"
+     ],
+     15
+    ],
+    [
+     [
+      "other",
+      "mail"
+     ],
+     15
+    ],
+    [
+     [
+      "paste",
+      "other"
+     ],
+     13
+    ],
+    [
+     [
+      "other",
+      "search"
+     ],
+     12
+    ],
+    [
+     [
+      "other",
+      "oval"
+     ],
+     12
+    ],
+    [
+     [
+      "percentage",
+      "other"
+     ],
+     12
+    ],
+    [
+     [
+      "comment",
+      "other"
+     ],
+     12
+    ],
+    [
+     [
+      "calendar",
+      "other"
+     ],
+     12
+    ]
+   ],
+   "d_wrong_names": [
+    [
+     "properties",
+     28
+    ],
+    [
+     "visual studio code",
+     27
+    ],
+    [
+     "ubuntu software",
+     27
+    ],
+    [
+     "files",
+     27
+    ],
+    [
+     "thunderbird mail",
+     27
+    ],
+    [
+     "image",
+     27
+    ],
+    [
+     "gallery",
+     26
+    ],
+    [
+     "draw functions",
+     26
+    ],
+    [
+     "rhythmbox",
+     26
+    ],
+    [
+     "navigator",
+     26
+    ],
+    [
+     "styles",
+     25
+    ],
+    [
+     "open",
+     24
+    ],
+    [
+     "symbol",
+     22
+    ],
+    [
+     "libreoffice writer",
+     21
+    ],
+    [
+     "save",
+     20
+    ],
+    [
+     "firefox web browser",
+     19
+    ],
+    [
+     "pdf",
+     19
+    ],
+    [
+     "clone",
+     18
+    ],
+    [
+     "new",
+     18
+    ],
+    [
+     "paste",
+     18
+    ],
+    [
+     "close window",
+     17
+    ],
+    [
+     "undo",
+     16
+    ],
+    [
+     "font size",
+     16
+    ],
+    [
+     "move to home",
+     15
+    ],
+    [
+     "move left",
+     15
+    ],
+    [
+     "move right",
+     15
+    ],
+    [
+     "redo",
+     15
+    ],
+    [
+     "copy",
+     15
+    ],
+    [
+     "move to end",
+     14
+    ],
+    [
+     "show applications",
+     14
+    ]
+   ],
+   "error_kinds": {
+    "all": {
+     "true_name_unmappable": 675,
+     "word_overlap": 90,
+     "both_other": 797,
+     "wrong_label": 245,
+     "same_label_both_mapped": 65,
+     "predicted_other": 321,
+     "true_name_is_visible_text": 6
+    },
+    "type": {
+     "button": {
+      "both_other": 37,
+      "true_name_is_visible_text": 2,
+      "true_name_unmappable": 33,
+      "wrong_label": 5,
+      "predicted_other": 4
+     },
+     "checkbox": {
+      "wrong_label": 1,
+      "true_name_unmappable": 15,
+      "both_other": 1
+     },
+     "icon": {
+      "true_name_unmappable": 589,
+      "word_overlap": 87,
+      "both_other": 680,
+      "same_label_both_mapped": 65,
+      "wrong_label": 228,
+      "predicted_other": 307,
+      "true_name_is_visible_text": 1
+     },
+     "image": {
+      "both_other": 27,
+      "true_name_unmappable": 15,
+      "word_overlap": 3,
+      "predicted_other": 1
+     },
+     "input": {
+      "wrong_label": 11,
+      "true_name_is_visible_text": 1,
+      "true_name_unmappable": 4,
+      "both_other": 1,
+      "predicted_other": 5
+     },
+     "link": {
+      "true_name_is_visible_text": 1,
+      "both_other": 6,
+      "predicted_other": 1
+     },
+     "menu": {
+      "true_name_is_visible_text": 1,
+      "true_name_unmappable": 19,
+      "both_other": 44,
+      "predicted_other": 3
+     },
+     "other": {
+      "both_other": 1
+     }
+    },
+    "source": {
+     "ariaui": {
+      "wrong_label": 36,
+      "true_name_unmappable": 61,
+      "same_label_both_mapped": 16,
+      "both_other": 44,
+      "word_overlap": 10,
+      "predicted_other": 16
+     },
+     "gui360": {
+      "both_other": 83,
+      "wrong_label": 26,
+      "true_name_unmappable": 75,
+      "predicted_other": 23,
+      "word_overlap": 3
+     },
+     "osatlas": {
+      "true_name_unmappable": 447,
+      "both_other": 598,
+      "predicted_other": 271,
+      "same_label_both_mapped": 46,
+      "wrong_label": 161,
+      "true_name_is_visible_text": 2,
+      "word_overlap": 56
+     },
+     "web": {
+      "true_name_unmappable": 92,
+      "word_overlap": 21,
+      "both_other": 72,
+      "wrong_label": 22,
+      "same_label_both_mapped": 3,
+      "predicted_other": 11,
+      "true_name_is_visible_text": 4
+     }
+    }
+   },
+   "error_examples": {
+    "same_label_both_mapped": [
+     [
+      "gallery",
+      "image",
+      "image",
+      "icon",
+      "osatlas",
+      19
+     ],
+     [
+      "close window",
+      "close",
+      "close",
+      "icon",
+      "osatlas",
+      14
+     ],
+     [
+      "reload",
+      "refresh",
+      "refresh",
+      "icon",
+      "ariaui",
+      10
+     ],
+     [
+      "clone",
+      "copy",
+      "copy",
+      "icon",
+      "osatlas",
+      9
+     ],
+     [
+      "minimize window",
+      "minimize",
+      "minimize",
+      "icon",
+      "osatlas",
+      3
+     ],
+     [
+      "minimize window",
+      "minimize",
+      "minimize",
+      "icon",
+      "ariaui",
+      3
+     ],
+     [
+      "close window",
+      "close",
+      "close",
+      "icon",
+      "ariaui",
+      3
+     ],
+     [
+      "edit",
+      "pencil",
+      "pencil",
+      "icon",
+      "web",
+      1
+     ]
+    ],
+    "word_overlap": [
+     [
+      "firefox web browser",
+      "firefox",
+      "firefox",
+      "icon",
+      "osatlas",
+      18
+     ],
+     [
+      "align center",
+      "center",
+      "center",
+      "icon",
+      "osatlas",
+      8
+     ],
+     [
+      "align left",
+      "left",
+      "left",
+      "icon",
+      "osatlas",
+      7
+     ],
+     [
+      "close sidebar deck",
+      "close",
+      "close",
+      "icon",
+      "osatlas",
+      5
+     ],
+     [
+      "close dialog",
+      "close",
+      "close",
+      "icon",
+      "ariaui",
+      4
+     ],
+     [
+      "help",
+      "help or information",
+      "help or information",
+      "icon",
+      "osatlas",
+      3
+     ],
+     [
+      "sidebar settings",
+      "settings",
+      "settings",
+      "icon",
+      "osatlas",
+      3
+     ],
+     [
+      "align left",
+      "left",
+      "left",
+      "icon",
+      "gui360",
+      3
+     ]
+    ],
+    "true_name_is_visible_text": [
+     [
+      "blue shield tray icon",
+      "other",
+      "other",
+      "menu",
+      "osatlas",
+      1
+     ],
+     [
+      "go to page",
+      "other",
+      "other",
+      "input",
+      "osatlas",
+      1
+     ],
+     [
+      "baseten",
+      "other",
+      "other",
+      "link",
+      "web",
+      1
+     ],
+     [
+      "",
+      "add new project project project",
+      "add new project project project",
+      "button",
+      "web",
+      1
+     ],
+     [
+      "",
+      "star",
+      "star",
+      "button",
+      "web",
+      1
+     ],
+     [
+      "",
+      "other",
+      "other",
+      "icon",
+      "web",
+      1
+     ]
+    ],
+    "true_name_unmappable": [
+     [
+      "rhythmbox",
+      "yellow",
+      "yellow",
+      "icon",
+      "osatlas",
+      26
+     ],
+     [
+      "ubuntu software",
+      "app store",
+      "app store",
+      "icon",
+      "osatlas",
+      26
+     ],
+     [
+      "libreoffice writer",
+      "news",
+      "news",
+      "icon",
+      "osatlas",
+      17
+     ],
+     [
+      "move to home",
+      "next",
+      "next",
+      "icon",
+      "osatlas",
+      15
+     ],
+     [
+      "move left",
+      "play",
+      "play",
+      "icon",
+      "osatlas",
+      15
+     ],
+     [
+      "move to end",
+      "next",
+      "next",
+      "icon",
+      "osatlas",
+      14
+     ],
+     [
+      "show applications",
+      "app store",
+      "app store",
+      "icon",
+      "osatlas",
+      13
+     ],
+     [
+      "open",
+      "copy",
+      "copy",
+      "icon",
+      "osatlas",
+      12
+     ]
+    ],
+    "predicted_other": [
+     [
+      "properties",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      26
+     ],
+     [
+      "files",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      26
+     ],
+     [
+      "navigator",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      26
+     ],
+     [
+      "image",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      25
+     ],
+     [
+      "styles",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      21
+     ],
+     [
+      "paste",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      13
+     ],
+     [
+      "comment",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      12
+     ],
+     [
+      "redo",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      11
+     ]
+    ],
+    "both_other": [
+     [
+      "thunderbird mail",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      26
+     ],
+     [
+      "visual studio code",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      21
+     ],
+     [
+      "symbol",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      20
+     ],
+     [
+      "pdf",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      16
+     ],
+     [
+      "draw functions",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      12
+     ],
+     [
+      "blue shield tray icon",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      12
+     ],
+     [
+      "text direction from left to right",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      11
+     ],
+     [
+      "conditional",
+      "other",
+      "other",
+      "icon",
+      "osatlas",
+      11
+     ]
+    ],
+    "wrong_label": [
+     [
+      "move right",
+      "play",
+      "play",
+      "icon",
+      "osatlas",
+      15
+     ],
+     [
+      "print preview",
+      "search",
+      "search",
+      "icon",
+      "osatlas",
+      10
+     ],
+     [
+      "table",
+      "grid",
+      "grid",
+      "icon",
+      "osatlas",
+      10
+     ],
+     [
+      "firefox view",
+      "mail",
+      "mail",
+      "icon",
+      "ariaui",
+      10
+     ],
+     [
+      "account",
+      "contact us",
+      "contact us",
+      "icon",
+      "ariaui",
+      10
+     ],
+     [
+      "text box",
+      "font",
+      "font",
+      "icon",
+      "osatlas",
+      9
+     ],
+     [
+      "numbering",
+      "bulletin",
+      "bulletin",
+      "icon",
+      "osatlas",
+      7
+     ],
+     [
+      "right",
+      "center",
+      "center",
+      "icon",
+      "osatlas",
+      7
+     ]
+    ]
+   },
+   "wrong_label_pairs": [
+    [
+     [
+      "move up or down",
+      "play"
+     ],
+     15
+    ],
+    [
+     [
+      "font",
+      "calendar"
+     ],
+     11
+    ],
+    [
+     [
+      "print",
+      "search"
+     ],
+     10
+    ],
+    [
+     [
+      "table",
+      "grid"
+     ],
+     10
+    ],
+    [
+     [
+      "firefox",
+      "mail"
+     ],
+     10
+    ],
+    [
+     [
+      "account",
+      "contact us"
+     ],
+     10
+    ],
+    [
+     [
+      "strikethrough",
+      "add"
+     ],
+     10
+    ],
+    [
+     [
+      "text box",
+      "font"
+     ],
+     9
+    ],
+    [
+     [
+      "minimize",
+      "line"
+     ],
+     8
+    ],
+    [
+     [
+      "numbering",
+      "bulletin"
+     ],
+     7
+    ],
+    [
+     [
+      "right",
+      "center"
+     ],
+     7
+    ],
+    [
+     [
+      "extension",
+      "pin"
+     ],
+     7
+    ],
+    [
+     [
+      "copy",
+      "download"
+     ],
+     6
+    ],
+    [
+     [
+      "grid",
+      "app store"
+     ],
+     5
+    ],
+    [
+     [
+      "page",
+      "rectangle"
+     ],
+     5
+    ],
+    [
+     [
+      "undo",
+      "yellow"
+     ],
+     5
+    ],
+    [
+     [
+      "new",
+      "frame"
+     ],
+     4
+    ],
+    [
+     [
+      "maximize",
+      "copy"
+     ],
+     4
+    ],
+    [
+     [
+      "image",
+      "slide 1"
+     ],
+     4
+    ],
+    [
+     [
+      "new",
+      "text box"
+     ],
+     4
+    ],
+    [
+     [
+      "save",
+      "chart"
+     ],
+     4
+    ],
+    [
+     [
+      "menu",
+      "all sheets"
+     ],
+     4
+    ],
+    [
+     [
+      "save",
+      "mail"
+     ],
+     4
+    ],
+    [
+     [
+      "numbering",
+      "level"
+     ],
+     4
+    ],
+    [
+     [
+      "triangle",
+      "start"
+     ],
+     3
+    ],
+    [
+     [
+      "shapes",
+      "diamond"
+     ],
+     3
+    ],
+    [
+     [
+      "undo",
+      "left arrow"
+     ],
+     3
+    ],
+    [
+     [
+      "new",
+      "grid"
+     ],
+     3
+    ],
+    [
+     [
+      "paste",
+      "download"
+     ],
+     3
+    ],
+    [
+     [
+      "line",
+      "flipboard"
+     ],
+     3
+    ],
+    [
+     [
+      "save",
+      "download"
+     ],
+     2
+    ],
+    [
+     [
+      "page",
+      "square"
+     ],
+     2
+    ],
+    [
+     [
+      "square",
+      "rectangle"
+     ],
+     2
+    ],
+    [
+     [
+      "circle",
+      "oval"
+     ],
+     2
+    ],
+    [
+     [
+      "redo",
+      "next"
+     ],
+     2
+    ],
+    [
+     [
+      "column",
+      "chart"
+     ],
+     2
+    ],
+    [
+     [
+      "maximize",
+      "create new item"
+     ],
+     2
+    ],
+    [
+     [
+      "extension",
+      "copy"
+     ],
+     2
+    ],
+    [
+     [
+      "image",
+      "square"
+     ],
+     1
+    ],
+    [
+     [
+      "rectangle",
+      "frame"
+     ],
+     1
+    ]
+   ]
+  }
+ }
+}
